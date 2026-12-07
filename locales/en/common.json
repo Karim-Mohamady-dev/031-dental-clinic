@@ -1,1 +1,284 @@
-{"benefits":{"eyebrow":"Why BrightSmile","items":[{"icon":"ShieldCheck","text":"Every treatment is explained before it starts, with the cost confirmed in writing, so there are no surprises.","title":"Clear prices, no surprises"},{"icon":"Heart","text":"Gentle techniques, numbing that works and breaks whenever you need one, so anxious patients feel safe.","title":"Gentle care for nervous patients"},{"icon":"Clock","text":"Evening and Saturday appointments for people who work, and same day slots for tooth pain.","title":"Hours that fit your week"},{"icon":"Sparkle","text":"Modern equipment, digital X rays and a clean, calm room for every visit.","title":"Modern tools, calm rooms"}],"title":"Dental care that feels easy"},"contact":{"addressLabel":"Address","addressValue":"8 Nile Avenue, Giza","cta":"Call the clinic","emailLabel":"Email","emailValue":"hello@brightsmile.example","eyebrow":"Visit us","hoursLabel":"Opening hours","hoursValue":"Saturday to Thursday, 10 am to 9 pm","phoneLabel":"Phone","phoneValue":"+20 2 555 0187","subtitle":"Walk in for tooth pain, or book ahead for checkups and treatments.","title":"Find us and reach us"},"doctors":{"eyebrow":"Our dentists","items":[{"days":"Sat, Mon, Wed","exp":"13 years","name":"Dr. Yasmine Karim","role":"General dentistry"},{"days":"Sun, Tue, Thu","exp":"10 years","name":"Dr. Ahmed Sami","role":"Orthodontics"},{"days":"Mon, Wed, Thu","exp":"15 years","name":"Dr. Nour Hassan","role":"Implants and surgery"},{"days":"Tue, Thu, Sat","exp":"7 years","name":"Dr. Omar Tarek","role":"Pediatric dentistry"}],"note":"Schedules change on public holidays. The clinic confirms every booking by phone.","subtitle":"A small team, so you see the same dentist at every visit.","title":"Meet our dentists"},"faq":{"eyebrow":"Questions","items":[{"a":"Most checkups take 30 minutes. A cleaning adds about 20 minutes, and the clinic tells you the expected time when you book.","q":"How long does a checkup take?"},{"a":"Yes. Tell the team when you book and they will plan extra time, explain each step and offer breaks.","q":"I am nervous about the dentist. Can you help?"},{"a":"Yes. The clinic offers payment plans for larger treatments such as implants and braces. Ask at reception for the options.","q":"Do you offer payment plans?"},{"a":"Call the clinic as early as you can. Same day slots are kept open for tooth pain, and the team will advise you until your visit.","q":"What if I have tooth pain today?"},{"a":"Yes. Children are welcome from age three, and the first visit is a gentle introduction with no treatment unless needed.","q":"Do you treat children?"},{"a":"Prices are confirmed in writing before treatment starts. A checkup price is confirmed when you book. Demo checkup price: EGP 200.","q":"How much does a visit cost?"},{"a":"Yes. The clinic accepts most major insurance plans. Bring your card and reception will check your cover.","q":"Do you accept insurance?"},{"a":"You can cancel or move your booking up to 3 hours before the visit, by phone or from your booking confirmation.","q":"Can I cancel or move my booking?"}],"title":"Frequently asked questions"},"finalCta":{"cta":"Book a checkup","text":"A checkup takes 30 minutes and leaves you knowing exactly where your teeth stand.","title":"Your smile deserves a checkup"},"footer":{"brandText":"Gentle dental care for the whole family.","columns":[{"links":["Treatments","Dentists","Book a visit"],"title":"Clinic"},{"links":["Help centre","Contact","Emergency"],"title":"Support"},{"links":["Privacy policy","Terms of service"],"title":"Legal"}],"copyright":"All rights reserved.","madeWith":"Care for every smile."},"form":{"date":"Date","dateError":"Pick a date from today onwards.","name":"Full name","nameError":"Enter your full name.","namePlaceholder":"Your full name","notes":"Anything we should know","notesPlaceholder":"Pain, sensitivity or questions, optional","phone":"Phone","phoneError":"Enter a phone number with at least 9 digits.","phonePlaceholder":"+20 ...","service":"Treatment","submit":"Book my visit","subtitle":"Fill in the form and the clinic will confirm your booking by phone.","successText":"Your request is saved on this device. The clinic will call you to confirm the time.","successTitle":"Visit requested","time":"Preferred time","title":"Book a visit"},"hero":{"ctaPrimary":"Book a checkup","ctaSecondary":"See treatments","eyebrow":"Dental care in Giza","proof":"Sample patient feedback","proofText":"Patients say the clinic explains every step before it starts, and the bill matches the quote.","subtitle":"Checkups, whitening, braces and implants with clear prices, gentle care and appointments that fit your week.","title":"A healthier smile, without the worry"},"how":{"eyebrow":"How it works","steps":[{"text":"Pick a treatment and a dentist, or let the clinic match you with the right one.","title":"Choose your treatment"},{"text":"Pick a day and time. Your request is confirmed by phone.","title":"Book a time"},{"text":"Come in for a calm visit, get a clear plan and a written quote before any treatment.","title":"Visit with a clear plan"}],"title":"Three steps to your visit"},"meta":{"description":"Dental checkups, whitening and treatments with clear booking and honest answers.","title":"BrightSmile Dental | Gentle dental care for the whole family"},"nav":{"brand":"BrightSmile","cta":"Book a visit","langLabel":"Language","links":["Treatments","Dentists","Book","FAQ"]},"services":{"eyebrow":"Treatments","items":[{"desc":"A full check of teeth and gums, with cleaning and advice for home care.","icon":"MagnifyingGlass","name":"Checkup and cleaning","price":"EGP 200"},{"desc":"A safe whitening session that lifts stains from coffee, tea and time.","icon":"Sparkle","name":"Teeth whitening","price":"EGP 1,500"},{"desc":"Clear aligners and braces for children and adults, with a plan you can see.","icon":"Smiley","name":"Braces and aligners","price":"EGP 15,000"},{"desc":"A lasting replacement for a missing tooth, planned with digital X rays.","icon":"Tooth","name":"Dental implants","price":"EGP 8,000"},{"desc":"Fillings and root canal treatment to save a painful tooth.","icon":"FirstAid","name":"Fillings and root canal","price":"EGP 500"},{"desc":"Gentle first visits, checkups and fissure sealants for young smiles.","icon":"Baby","name":"Children dentistry","price":"EGP 150"}],"note":"Prices are confirmed in writing before treatment starts.","title":"Treatments for every smile"},"tagline":"A good dentist does not rush. A good dentist explains, then treats.","testimonials":{"eyebrow":"Patient stories","items":[{"name":"Salma Adel","quote":"I put off the dentist for two years because of nerves. The team explained everything, gave me breaks and I finally finished the treatment.","role":"Whitening patient"},{"name":"Hassan Ali","quote":"The quote I got before the implant was the price I paid. No extras appeared later, and the follow up call came the next day.","role":"Implant patient"},{"name":"Mona Fathy","quote":"My son asks when we go back to the dentist. The pediatric room and the gentle first visit changed everything.","role":"Mother of a young patient"}],"note":"Sample testimonials for demonstration","title":"What patients say"}}
+{
+  "meta": {
+    "title": "BrightSmile Dental — Gentle dentistry, honest prices",
+    "description": "BrightSmile is a family dental practice in New Cairo: checkups, whitening, braces and emergency visits, with every price published before you sit in the chair."
+  },
+  "brand": "BrightSmile",
+  "nav": {
+    "skip": "Skip to content",
+    "menu": "Open menu",
+    "close": "Close",
+    "language": "Language",
+    "services": "Treatments",
+    "prices": "Prices",
+    "team": "Dentists",
+    "faq": "Questions",
+    "cta": "Book a checkup"
+  },
+  "topbar": {
+    "hours": "Sat to Thu, 10 am to 8 pm",
+    "phone": "02 2517 8800",
+    "emergency": "Same-day emergency slots"
+  },
+  "hero": {
+    "eyebrow": "New Cairo · Family dentistry",
+    "title": "Dentistry without the dread.",
+    "sub": "A checkup, a cleaning and a straight answer about what your teeth need next. Every price is published, and nothing happens in your mouth before you agree to it.",
+    "cta": "Book a checkup",
+    "secondary": "See the price list",
+    "proof": "Most insurance accepted · Payment in three parts · Kids welcome from age 2",
+    "slotLabel": "Next available",
+    "slotValue": "Today, 4:30 pm",
+    "slotSub": "Dr. Rana · 30 min checkup",
+    "photoCaption": "Treatment room, photographed for this demo page"
+  },
+  "facts": [
+    {
+      "v": "1,900",
+      "l": "patients seen this year"
+    },
+    {
+      "v": "45 min",
+      "l": "average first visit"
+    },
+    {
+      "v": "0",
+      "l": "treatments without a written plan"
+    },
+    {
+      "v": "4.9",
+      "l": "average patient rating"
+    }
+  ],
+  "services": {
+    "eyebrow": "Treatments",
+    "title": "What we actually do",
+    "sub": "Six treatments cover almost everything a family needs. If something is outside them, we refer you and say why.",
+    "items": [
+      {
+        "t": "Checkup and cleaning",
+        "d": "A 30-minute exam, a scale and polish, and a written note of anything to watch.",
+        "meta": "30 min · EGP 450"
+      },
+      {
+        "t": "Fillings",
+        "d": "Composite fillings matched to the tooth, done in one visit with local anaesthetic.",
+        "meta": "45 min · from EGP 700"
+      },
+      {
+        "t": "Whitening",
+        "d": "In-chair whitening with a take-home tray, and a shade check before and after.",
+        "meta": "60 min · EGP 3,200"
+      },
+      {
+        "t": "Braces and aligners",
+        "d": "Clear aligners or fixed braces, with a digital scan and a plan you can see first.",
+        "meta": "From EGP 28,000"
+      },
+      {
+        "t": "Children's dentistry",
+        "d": "First visits from age two, fluoride, sealants, and a chair ride before anything else.",
+        "meta": "20 min · EGP 350"
+      },
+      {
+        "t": "Emergency visit",
+        "d": "Same-day slots for pain, a broken tooth or a lost filling. Call before 4 pm.",
+        "meta": "30 min · EGP 600"
+      }
+    ]
+  },
+  "firstvisit": {
+    "eyebrow": "First visit",
+    "title": "Forty-five minutes, no surprises",
+    "sub": "The first visit is an exam and a conversation, not a treatment. You leave with a plan and a price, and you decide later.",
+    "steps": [
+      {
+        "n": "01",
+        "t": "X-ray and photos",
+        "d": "A digital X-ray and four photos of your teeth, taken in the chair, shown to you on the screen."
+      },
+      {
+        "n": "02",
+        "t": "The exam",
+        "d": "The dentist walks you through what is urgent, what can wait, and what needs nothing at all."
+      },
+      {
+        "n": "03",
+        "t": "The written plan",
+        "d": "One page: what is recommended, what it costs, and how many visits it takes. No treatment that day unless you ask."
+      }
+    ]
+  },
+  "team": {
+    "eyebrow": "Dentists",
+    "title": "Two dentists, one hygienist",
+    "sub": "Small on purpose, so the person who sees you on Monday sees you again in six months.",
+    "items": [
+      {
+        "name": "Dr. Rana Helmy",
+        "role": "General dentistry · 12 years",
+        "text": "I show every patient the X-ray before I say a word about treatment. Most fear comes from not seeing."
+      },
+      {
+        "name": "Dr. Karim Sabry",
+        "role": "Orthodontics · 9 years",
+        "text": "Aligners are not right for everyone. If braces do the job better and cheaper, I say so."
+      }
+    ],
+    "note": "Sample profiles for this demo page. Photos are stock."
+  },
+  "prices": {
+    "eyebrow": "Prices",
+    "title": "The list on the wall",
+    "sub": "Cash prices for the treatments people ask about most. Insurance usually covers 50 to 80 per cent of the first three.",
+    "head": [
+      "Treatment",
+      "Price",
+      "Visits"
+    ],
+    "rows": [
+      {
+        "a": "Checkup, scale and polish",
+        "b": "EGP 450",
+        "c": "1"
+      },
+      {
+        "a": "Composite filling",
+        "b": "EGP 700",
+        "c": "1"
+      },
+      {
+        "a": "Root canal",
+        "b": "EGP 3,500",
+        "c": "2"
+      },
+      {
+        "a": "Crown, zirconia",
+        "b": "EGP 5,200",
+        "c": "2"
+      },
+      {
+        "a": "In-chair whitening",
+        "b": "EGP 3,200",
+        "c": "1"
+      },
+      {
+        "a": "Clear aligners",
+        "b": "EGP 28,000",
+        "c": "6 to 9"
+      }
+    ],
+    "note": "Prices are placeholders for this demo page. You get a written plan before anything starts.",
+    "planTitle": "The Smile Plan",
+    "planPrice": "EGP 1,800",
+    "planPer": "per year, per person",
+    "planDesc": "For families who would rather pay once than per visit.",
+    "planIncludes": [
+      "Two checkups and cleanings a year",
+      "All X-rays included",
+      "20% off any treatment",
+      "Emergency visits at no exam fee",
+      "Children under 6 free with a paying adult"
+    ],
+    "planCta": "Join the plan",
+    "planNote": "Membership starts after a first checkup, so we know what we are covering."
+  },
+  "stories": {
+    "eyebrow": "Patients",
+    "title": "People who came back",
+    "items": [
+      {
+        "name": "Salma Hany",
+        "role": "Patient since 2022",
+        "text": "I had not been to a dentist in six years. Nobody made me feel bad about it, and the plan was two visits, not twelve."
+      },
+      {
+        "name": "Mohamed Zaki",
+        "role": "Patient since 2024",
+        "text": "My son is four and asks to go. That is the whole review, honestly."
+      }
+    ],
+    "note": "Sample stories written for this demo page. Photos are stock."
+  },
+  "faq": {
+    "eyebrow": "Questions",
+    "title": "Before your first visit",
+    "sub": "What people call to ask, answered here first.",
+    "items": [
+      {
+        "q": "Will it hurt?",
+        "a": "The exam does not. Treatment uses local anaesthetic, and we stop whenever you raise a hand. Tell us if you are anxious and we book a longer slot."
+      },
+      {
+        "q": "Do you take insurance?",
+        "a": "Yes, most local and international plans. Bring your card and we confirm coverage before treatment, not after."
+      },
+      {
+        "q": "Can I pay in parts?",
+        "a": "Treatments over EGP 5,000 can be paid in three parts with no interest, agreed before the first visit."
+      },
+      {
+        "q": "What about children?",
+        "a": "First visits from age two. The first appointment is a chair ride and a look, no treatment, and it is free under the Smile Plan."
+      },
+      {
+        "q": "Do you do emergency visits?",
+        "a": "Yes, same-day slots for pain or a broken tooth. Call before 4 pm and we will fit you in that evening."
+      },
+      {
+        "q": "How long does a checkup take?",
+        "a": "About 45 minutes including X-rays and the written plan. Cleaning is done in the same visit if your gums are healthy."
+      }
+    ]
+  },
+  "cta": {
+    "title": "Book a checkup this week",
+    "sub": "Leave your number and the desk calls within one working day to find a time. For pain today, call instead of filling this in.",
+    "placeholder": "01X XXX XXXX",
+    "submit": "Ask for a call",
+    "note": "We use your number only to arrange this appointment.",
+    "success": "Thank you. The desk will call you within one working day.",
+    "errPhone": "That number looks short. Please check it.",
+    "errRequired": "Please enter a phone number."
+  },
+  "contact": {
+    "label": "Find us",
+    "address": "7 Street 90, Fifth Settlement, New Cairo",
+    "hoursLabel": "Hours",
+    "hours": "Saturday to Thursday, 10 am to 8 pm",
+    "phoneLabel": "Desk",
+    "phone": "02 2517 8800",
+    "emergency": "In pain now? Call the desk. For a facial swelling or bleeding that will not stop, go to the nearest emergency room."
+  },
+  "footer": {
+    "about": "BrightSmile is a family dental practice in New Cairo with published prices.",
+    "product": "Practice",
+    "company": "Company",
+    "legal": "Legal",
+    "services": "Treatments",
+    "prices": "Prices",
+    "team": "Dentists",
+    "aboutLink": "About",
+    "careers": "Careers",
+    "contact": "Contact",
+    "privacy": "Privacy policy",
+    "terms": "Terms of use",
+    "cookies": "Cookie policy",
+    "rights": "All rights reserved.",
+    "top": "Back to top"
+  },
+  "legal": {
+    "close": "Close",
+    "privacyTitle": "Privacy policy",
+    "privacyBody": "We use the phone number you give us only to arrange the appointment you asked for. This demo page stores your language choice and cookie answer in this browser only. Nothing here is a medical record.",
+    "termsTitle": "Terms of use",
+    "termsBody": "This is a demo landing page for an invented dental practice. Prices, dentists and availability are illustrative. Nothing here is medical advice or an offer of treatment, and no appointment is really made.",
+    "cookiesTitle": "Cookie policy",
+    "cookiesBody": "We store your language choice and your cookie answer in your browser only. No tracking cookies are set by this demo page."
+  },
+  "cookie": {
+    "text": "We remember your language choice in this browser. Is that ok?",
+    "accept": "Accept",
+    "decline": "Decline"
+  }
+}

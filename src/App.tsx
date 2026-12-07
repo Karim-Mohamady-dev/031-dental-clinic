@@ -1,40 +1,32 @@
 import { useEffect, useRef, useState } from 'react'
+import type { FormEvent, ReactNode } from 'react'
+import { en, ar } from './i18n'
 import {
-  Baby,
+  ArrowRight,
+  ArrowUp,
+  CalendarCheck,
+  CaretDown,
   Check,
+  CheckCircle,
   Clock,
-  Envelope,
-  FirstAid,
-  Heart,
+  Globe,
   List,
-  MagnifyingGlass,
   MapPin,
   Phone,
-  ShieldCheck,
-  Smiley,
   Sparkle,
+  Star,
   Tooth,
-  Trash,
   X,
 } from '@phosphor-icons/react'
-import { getInitialLang, locales, saveLang, type Dict, type Lang } from './i18n'
 
-const ICONS: Record<string, typeof Heart> = {
-  MagnifyingGlass,
-  Sparkle,
-  Smiley,
-  Tooth,
-  FirstAid,
-  Baby,
-  ShieldCheck,
-  Heart,
-  Clock,
-}
-const TIMES = ['10:00', '11:00', '12:00', '13:00', '16:00', '17:00', '18:00', '19:00', '20:00']
+type Dict = typeof en
+type Lang = 'en' | 'ar'
+type Legal = 'privacy' | 'terms' | 'cookies' | null
 
-type Booking = { ref: string; name: string; service: string; date: string; time: string }
+const SLUG = '031-dental-clinic'
+const PHONE_RE = /^[0-9+\s()-]{7,}$/
 
-function useReveal() {
+function Reveal({ children, className = '', delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = ref.current
@@ -43,542 +35,639 @@ function useReveal() {
       (entries) => {
         entries.forEach((e) => {
           if (e.isIntersecting) {
-            e.target.classList.add('visible')
-            io.unobserve(e.target)
+            el.classList.add('is-visible')
+            io.disconnect()
           }
         })
       },
-      { threshold: 0.12 },
-    )
-    el.querySelectorAll('.reveal').forEach((n) => io.observe(n))
-    return () => io.disconnect()
-  }, [])
-  return ref
-}
-
-function Tagline({ text }: { text: string }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [on, setOn] = useState(false)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (e.isIntersecting) {
-          setOn(true)
-          io.disconnect()
-        }
-      },
-      { threshold: 0.4 },
+      { threshold: 0.08, rootMargin: '0px 0px -5% 0px' },
     )
     io.observe(el)
     return () => io.disconnect()
   }, [])
-  const words = text.split(' ')
   return (
-    <section aria-label="tagline" className="mx-auto max-w-6xl px-4 py-24 sm:px-8">
-      <div ref={ref} className="mx-auto max-w-[680px]">
-        <p className="heading-3 text-neutral-900 sm:text-5xl sm:leading-none">
-          {words.map((w, i) => (
-            <span key={i} className={`tagline-word ${on ? 'on' : ''}`} style={{ transitionDelay: on ? `${i * 60}ms` : '0ms' }}>
-              {w}{' '}
-            </span>
-          ))}
-        </p>
-      </div>
-    </section>
+    <div ref={ref} className={`reveal min-w-0 ${className}`} style={{ transitionDelay: `${delay}ms` }}>
+      {children}
+    </div>
   )
 }
 
-function loadBookings(): Booking[] {
-  try {
-    const raw = localStorage.getItem('brightsmile-bookings')
-    return raw ? (JSON.parse(raw) as Booking[]) : []
-  } catch {
-    return []
-  }
+function Logo() {
+  return (
+    <span className="flex items-center gap-2.5">
+      <span aria-hidden="true" className="grid h-9 w-9 place-items-center rounded-[12px] bg-blue">
+        <Tooth size={18} weight="fill" className="text-white" />
+      </span>
+      <span className="font-display text-[19px] font-bold tracking-[-0.03em] text-ink">BrightSmile</span>
+    </span>
+  )
 }
 
-const inputCls =
-  'w-full rounded-xl border border-neutral-300 bg-white px-4 py-2 text-base text-neutral-900 outline-none transition-all duration-300 ease-base focus:border-teal-700 focus:ring-2 focus:ring-teal-700/30'
-const errCls = 'border-red-500 focus:border-red-500 focus:ring-red-500/30'
-
-function App() {
-  const [lang, setLang] = useState<Lang>(() => getInitialLang())
-  const dict: Dict = locales[lang]
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [openFaq, setOpenFaq] = useState<number | null>(null)
-  const [name, setName] = useState('')
+export default function App() {
+  const [lang, setLang] = useState<Lang>('en')
+  const [legal, setLegal] = useState<Legal>(null)
+  const [cookie, setCookie] = useState<'accepted' | 'declined' | null>(null)
+  const [menu, setMenu] = useState(false)
+  const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [phone, setPhone] = useState('')
-  const [service, setService] = useState('')
-  const [date, setDate] = useState('')
-  const [time, setTime] = useState('')
-  const [notes, setNotes] = useState('')
-  const [errors, setErrors] = useState<Record<string, string>>({})
-  const [submitted, setSubmitted] = useState<Booking | null>(null)
-  const [bookings, setBookings] = useState<Booking[]>(loadBookings)
-  const rootRef = useReveal()
+  const [formState, setFormState] = useState<'idle' | 'error' | 'sent'>('idle')
+  const [formError, setFormError] = useState('')
 
-  const changeLang = (l: Lang) => {
-    setLang(l)
-    saveLang(l)
-  }
+  const t: Dict = lang === 'en' ? en : ar
+  const rtl = lang === 'ar'
 
-  const today = new Date().toISOString().slice(0, 10)
+  useEffect(() => {
+    const savedLang = localStorage.getItem(`lang-${SLUG}`)
+    if (savedLang === 'ar' || savedLang === 'en') setLang(savedLang)
+    const savedCookie = localStorage.getItem(`cookie-${SLUG}`)
+    if (savedCookie === 'accepted' || savedCookie === 'declined') setCookie(savedCookie)
+  }, [])
 
-  const validate = (): boolean => {
-    const e: Record<string, string> = {}
-    if (name.trim().length < 2) e.name = dict.form.nameError
-    if (phone.replace(/\D/g, '').length < 9) e.phone = dict.form.phoneError
-    if (!service) e.service = dict.form.service
-    if (!date || date < today) e.date = dict.form.dateError
-    if (!time) e.time = dict.form.time
-    setErrors(e)
-    return Object.keys(e).length === 0
-  }
+  useEffect(() => {
+    document.documentElement.lang = lang
+    document.documentElement.dir = rtl ? 'rtl' : 'ltr'
+    document.title = t.meta.title
+    const desc = document.querySelector('meta[name="description"]')
+    if (desc) desc.setAttribute('content', t.meta.description)
+    localStorage.setItem(`lang-${SLUG}`, lang)
+  }, [lang, rtl, t])
 
-  const submit = (ev: React.FormEvent) => {
-    ev.preventDefault()
-    if (!validate()) return
-    const booking: Booking = {
-      ref: `BR-${Math.floor(1000 + Math.random() * 9000)}`,
-      name: name.trim(),
-      service,
-      date,
-      time,
+  useEffect(() => {
+    if (!legal) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLegal(null)
     }
-    const next = [booking, ...bookings]
-    setBookings(next)
-    try {
-      localStorage.setItem('brightsmile-bookings', JSON.stringify(next))
-    } catch {
-      /* storage unavailable */
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [legal])
+
+  const chooseCookie = (value: 'accepted' | 'declined') => {
+    localStorage.setItem(`cookie-${SLUG}`, value)
+    setCookie(value)
+  }
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (!phone.trim()) {
+      setFormState('error')
+      setFormError(t.cta.errRequired)
+      return
     }
-    setSubmitted(booking)
-  }
-
-  const cancelBooking = (ref: string) => {
-    const next = bookings.filter((b) => b.ref !== ref)
-    setBookings(next)
-    try {
-      localStorage.setItem('brightsmile-bookings', JSON.stringify(next))
-    } catch {
-      /* storage unavailable */
+    if (!PHONE_RE.test(phone.trim())) {
+      setFormState('error')
+      setFormError(t.cta.errPhone)
+      return
     }
+    setFormState('sent')
+    setFormError('')
   }
 
-  const resetForm = () => {
-    setName('')
-    setPhone('')
-    setService('')
-    setDate('')
-    setTime('')
-    setNotes('')
-    setErrors({})
-    setSubmitted(null)
-  }
-
-  const navLinks = [
-    { href: '#services', label: dict.nav.links[0] },
-    { href: '#doctors', label: dict.nav.links[1] },
-    { href: '#book', label: dict.nav.links[2] },
-    { href: '#faq', label: dict.nav.links[3] },
+  const navLinks: [string, string][] = [
+    ['#services', t.nav.services],
+    ['#prices', t.nav.prices],
+    ['#team', t.nav.team],
+    ['#faq', t.nav.faq],
   ]
 
   return (
-    <div ref={rootRef} className="min-h-screen bg-white text-neutral-900">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:rounded-lg focus:bg-teal-700 focus:px-4 focus:py-2 focus:text-white">
-        {lang === 'ar' ? 'تخطَّ إلى المحتوى' : 'Skip to content'}
+    <div className="min-h-screen bg-snow text-ink">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-3 focus:rounded-full focus:bg-blue focus:px-4 focus:py-2 focus:text-sm focus:text-white"
+      >
+        {t.nav.skip}
       </a>
 
-      <header className="fixed inset-x-0 top-4 z-50 flex justify-center px-4">
-        <nav aria-label="main" className="flex w-full max-w-5xl items-center justify-between rounded-2xl border border-neutral-200 bg-white/90 px-4 py-2 shadow-sm backdrop-blur-md">
-          <a href="#top" className="flex items-center gap-2" aria-current="page">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-600 text-white">
-              <Tooth size={20} weight="bold" />
-            </span>
-            <span className="title-1 font-semibold">{dict.nav.brand}</span>
+      <div className="border-b border-line bg-ice/70">
+        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-x-6 gap-y-1 px-5 py-2 text-[11.5px] text-mute sm:px-8">
+          <span className="flex items-center gap-1.5">
+            <Clock size={12} className="text-blue" />
+            {t.topbar.hours}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <Phone size={12} className="text-blue" />
+            <span className="tabular">{t.topbar.phone}</span>
+          </span>
+          <span className="ms-auto flex items-center gap-1.5 rounded-full bg-coral/15 px-2.5 py-0.5 font-semibold text-[#a3411f]">
+            <Sparkle size={11} weight="fill" />
+            {t.topbar.emergency}
+          </span>
+        </div>
+      </div>
+
+      <header className="sticky top-0 z-40 border-b border-line bg-snow/95 backdrop-blur">
+        <div className="mx-auto flex h-[66px] max-w-[1180px] items-center gap-6 px-5 sm:px-8">
+          <a href="#top" className="focus-ring rounded-sm">
+            <Logo />
           </a>
-          <ul className="hidden items-center gap-8 md:flex">
-            {navLinks.map((l) => (
-              <li key={l.href}>
-                <a href={l.href} className="body-5 text-neutral-600 transition-colors duration-300 ease-base hover:text-teal-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 rounded">
-                  {l.label}
-                </a>
-              </li>
+          <nav className="ms-auto hidden items-center gap-7 text-[13.5px] text-mute lg:flex">
+            {navLinks.map(([href, label]) => (
+              <a key={href} href={href} className="transition hover:text-ink">
+                {label}
+              </a>
             ))}
-          </ul>
-          <div className="flex items-center gap-2">
-            <div className="flex items-center rounded-full border border-neutral-200 p-1" role="group" aria-label={dict.nav.langLabel}>
-              <button type="button" onClick={() => changeLang('en')} aria-pressed={lang === 'en'} className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors duration-300 ease-base ${lang === 'en' ? 'bg-teal-600 text-white' : 'text-neutral-600 hover:text-teal-700'}`}>
-                EN
-              </button>
-              <button type="button" onClick={() => changeLang('ar')} aria-pressed={lang === 'ar'} className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors duration-300 ease-base ${lang === 'ar' ? 'bg-teal-600 text-white' : 'text-neutral-600 hover:text-teal-700'}`}>
-                عربي
-              </button>
-            </div>
-            <a href="#book" className="button-sm hidden rounded-xl bg-teal-600 px-3 py-2 text-white transition-all duration-300 ease-base hover:bg-teal-700 active:scale-[0.98] sm:inline-block">
-              {dict.nav.cta}
+          </nav>
+          <div className="ms-auto flex items-center gap-2 lg:ms-0">
+            <button
+              type="button"
+              onClick={() => setLang(rtl ? 'en' : 'ar')}
+              className="focus-ring flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-[12.5px] font-medium text-mute transition hover:border-blue/40 hover:text-ink"
+              aria-label={t.nav.language}
+            >
+              <Globe size={14} />
+              {rtl ? 'English' : 'عربي'}
+            </button>
+            <a
+              href="#cta"
+              className="focus-ring hidden h-9 items-center gap-1.5 rounded-full bg-blue px-4 text-[13px] font-semibold text-white transition hover:bg-blue2 sm:flex"
+            >
+              {t.nav.cta}
+              <ArrowRight size={14} className="rtl:rotate-180" />
             </a>
-            <button type="button" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-label="menu" className="rounded-lg p-2 text-neutral-700 hover:bg-neutral-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 md:hidden">
-              {menuOpen ? <X size={22} /> : <List size={22} />}
+            <button
+              type="button"
+              onClick={() => setMenu((v) => !v)}
+              aria-label={menu ? t.nav.close : t.nav.menu}
+              className="focus-ring grid h-9 w-9 place-items-center rounded-full border border-line lg:hidden"
+            >
+              {menu ? <X size={16} /> : <List size={16} />}
             </button>
           </div>
-        </nav>
+        </div>
+        {menu && (
+          <div className="border-t border-line px-5 py-4 lg:hidden">
+            <div className="flex flex-col gap-3 text-[14px] text-mute">
+              {navLinks.map(([href, label]) => (
+                <a key={href} href={href} onClick={() => setMenu(false)} className="hover:text-ink">
+                  {label}
+                </a>
+              ))}
+              <a
+                href="#cta"
+                onClick={() => setMenu(false)}
+                className="mt-1 inline-flex h-10 items-center justify-center rounded-full bg-blue text-[13.5px] font-semibold text-white"
+              >
+                {t.nav.cta}
+              </a>
+            </div>
+          </div>
+        )}
       </header>
 
-      {menuOpen && (
-        <div className="fixed inset-0 z-40 bg-white/95 pt-24 backdrop-blur-md md:hidden">
-          <ul className="flex flex-col gap-2 px-8">
-            {navLinks.map((l) => (
-              <li key={l.href}>
-                <a href={l.href} onClick={() => setMenuOpen(false)} className="title-1 block rounded-xl px-4 py-3 hover:bg-teal-50">
-                  {l.label}
-                </a>
-              </li>
-            ))}
-            <li>
-              <a href="#book" onClick={() => setMenuOpen(false)} className="button-md mt-4 block rounded-xl bg-teal-600 px-4 py-2 text-center text-white">
-                {dict.nav.cta}
-              </a>
-            </li>
-          </ul>
-        </div>
-      )}
-
       <main id="main">
-        <section id="top" className="bg-[#f0faf8] px-4 pb-16 pt-32 sm:px-8 sm:pt-40">
-          <div className="mx-auto max-w-6xl">
-            <div className="reveal mx-auto max-w-[680px] text-center">
-              <p className="caption-4 inline-block rounded-full border border-teal-600/30 bg-teal-50 px-3 py-1 text-teal-800">{dict.hero.eyebrow}</p>
-              <h1 className="hero-gradient-text heading-1 mt-6 text-4xl sm:text-6xl">{dict.hero.title}</h1>
-              <p className="body-3 mx-auto mt-6 max-w-[680px] text-neutral-600">{dict.hero.subtitle}</p>
-              <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
-                <a href="#book" className="button-md inline-flex items-center gap-2 rounded-xl bg-teal-600 px-3 py-2 text-white transition-all duration-300 ease-base hover:bg-teal-700 active:scale-[0.98]">
-                  {dict.hero.ctaPrimary} <Tooth size={18} />
+        {/* Hero */}
+        <section id="top" className="border-b border-line">
+          <div className="mx-auto grid max-w-[1180px] items-center gap-12 px-5 pb-16 pt-14 sm:px-8 sm:pt-20 lg:grid-cols-[1.04fr_0.96fr] lg:gap-14 lg:pb-24">
+            <div className="min-w-0">
+              <p className="eyebrow">{t.hero.eyebrow}</p>
+              <h1 className="display mt-5 max-w-[15ch] text-ink">{t.hero.title}</h1>
+              <p className="mt-6 max-w-[46ch] text-[16px] leading-[1.68] text-mute">{t.hero.sub}</p>
+              <div className="mt-9 flex flex-wrap items-center gap-3">
+                <a
+                  href="#cta"
+                  className="focus-ring inline-flex h-12 items-center gap-2 rounded-full bg-blue px-6 text-[14.5px] font-semibold text-white transition hover:bg-blue2"
+                >
+                  {t.hero.cta}
+                  <ArrowRight size={16} className="rtl:rotate-180" />
                 </a>
-                <a href="#services" className="button-md rounded-xl border border-neutral-300 bg-white px-3 py-2 text-neutral-800 transition-all duration-300 ease-base hover:border-teal-600 hover:text-teal-700 active:scale-[0.98]">
-                  {dict.hero.ctaSecondary}
+                <a
+                  href="#prices"
+                  className="focus-ring inline-flex h-12 items-center gap-2 rounded-full border border-blue/25 px-5 text-[14px] font-medium text-blue transition hover:border-blue/60"
+                >
+                  {t.hero.secondary}
                 </a>
               </div>
-              <p className="caption-2 mt-8 text-neutral-500">{dict.hero.proofText}</p>
+              <p className="mt-9 text-[12.5px] text-mute">{t.hero.proof}</p>
             </div>
 
-            <div className="reveal mx-auto mt-16 max-w-3xl rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-8">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <p className="caption-4 text-neutral-500">{dict.contact.eyebrow}</p>
-                  <p className="title-1 mt-1 font-semibold">{dict.contact.title}</p>
-                </div>
-                <a href={`tel:${dict.contact.phoneValue.replace(/\s/g, '')}`} className="button-sm rounded-xl bg-teal-600 px-3 py-2 text-white transition-all duration-300 ease-base hover:bg-teal-700 active:scale-[0.98]">
-                  {dict.contact.cta}
-                </a>
-              </div>
-              <div className="mt-6 grid gap-4 sm:grid-cols-3">
-                {[
-                  { icon: MapPin, label: dict.contact.addressLabel, value: dict.contact.addressValue },
-                  { icon: Phone, label: dict.contact.phoneLabel, value: dict.contact.phoneValue },
-                  { icon: Clock, label: dict.contact.hoursLabel, value: dict.contact.hoursValue },
-                ].map((c) => (
-                  <div key={c.label} className="rounded-xl border border-neutral-200 bg-[#f0faf8] p-4">
-                    <c.icon size={22} className="text-teal-600" />
-                    <p className="caption-4 mt-2 text-neutral-500">{c.label}</p>
-                    <p className="title-3 mt-1 font-semibold">{c.value}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section id="services" className="mx-auto max-w-6xl px-4 py-24 sm:px-8">
-          <div className="reveal max-w-[680px]">
-            <p className="caption-4 text-teal-700">{dict.services.eyebrow}</p>
-            <h2 className="heading-2 mt-4 text-4xl sm:text-5xl">{dict.services.title}</h2>
-          </div>
-          <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-            {dict.services.items.map((s) => {
-              const Icon = ICONS[s.icon] ?? Tooth
-              return (
-                <article key={s.name} className="reveal rounded-2xl border border-neutral-200 bg-white p-8 transition-all duration-300 ease-base hover:border-teal-600/40 hover:shadow-sm">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
-                    <Icon size={24} />
+            <Reveal>
+              <div>
+                <div className="relative">
+                  <img
+                    src="/photos/room.jpg"
+                    alt=""
+                    className="aspect-[5/4] w-full rounded-[24px] object-cover"
+                    loading="lazy"
+                  />
+                  <div className="absolute -bottom-5 start-4 flex items-center gap-3 rounded-[14px] border border-line bg-snow px-4 py-3 shadow-[0_20px_50px_-30px_rgba(27,37,54,.6)]">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-mint">
+                    <CalendarCheck size={17} weight="fill" className="text-[#1f7a5f]" />
                   </span>
-                  <h3 className="heading-6 mt-6">{s.name}</h3>
-                  <p className="body-3 mt-2 text-neutral-600">{s.desc}</p>
-                  <p className="title-2 mt-4 font-semibold text-teal-700">{s.price}</p>
-                  <a href="#book" onClick={() => setService(s.name)} className="button-sm mt-4 inline-block rounded-xl border border-neutral-300 px-3 py-2 text-neutral-800 transition-all duration-300 ease-base hover:border-teal-600 hover:text-teal-700 active:scale-[0.98]">
-                    {dict.form.submit}
-                  </a>
-                </article>
-              )
-            })}
+                  <span>
+                    <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-mute">{t.hero.slotLabel}</span>
+                    <span className="block text-[13.5px] font-semibold leading-tight">{t.hero.slotValue}</span>
+                    <span className="block text-[11px] text-mute">{t.hero.slotSub}</span>
+                    </span>
+                  </div>
+                </div>
+                <p className="mt-14 text-[11px] text-mute">{t.hero.photoCaption}</p>
+              </div>
+            </Reveal>
           </div>
-          <p className="caption-2 mt-8 text-neutral-500">{dict.services.note}</p>
         </section>
 
-        <section className="bg-[#f0faf8] px-4 py-24 sm:px-8">
-          <div className="mx-auto max-w-6xl">
-            <div className="reveal max-w-[680px]">
-              <p className="caption-4 text-teal-700">{dict.benefits.eyebrow}</p>
-              <h2 className="heading-2 mt-4 text-4xl sm:text-5xl">{dict.benefits.title}</h2>
+        {/* Facts */}
+        <section className="border-b border-line bg-ice/50">
+          <dl className="mx-auto grid max-w-[1180px] grid-cols-2 gap-y-6 px-5 py-8 sm:grid-cols-4 sm:px-8">
+            {t.facts.map((f) => (
+              <div key={f.l} className="border-s border-line ps-4 first:border-s-0 first:ps-0 sm:ps-6">
+                <dt className="font-display text-[26px] font-bold leading-none tracking-[-0.03em] tabular">{f.v}</dt>
+                <dd className="mt-1.5 text-[11.5px] leading-snug text-mute">{f.l}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        {/* Services */}
+        <section id="services" className="border-b border-line">
+          <div className="mx-auto max-w-[1180px] px-5 py-16 sm:px-8 sm:py-20">
+            <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+              <div>
+                <p className="eyebrow">{t.services.eyebrow}</p>
+                <h2 className="h-section mt-4">{t.services.title}</h2>
+              </div>
+              <p className="max-w-[52ch] text-[15px] leading-[1.7] text-mute lg:pb-2">{t.services.sub}</p>
             </div>
-            <div className="mt-12 grid gap-8 sm:grid-cols-2">
-              {dict.benefits.items.map((b) => {
-                const Icon = ICONS[b.icon] ?? Tooth
+            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {t.services.items.map((s, i) => (
+                <Reveal key={s.t} delay={i * 50}>
+                  <div className="flex h-full flex-col rounded-[18px] border border-line bg-snow p-5 transition hover:border-blue/35 hover:bg-ice/30">
+                    <div className="flex items-center justify-between">
+                      <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-ice text-blue">
+                        <Tooth size={16} weight="fill" />
+                      </span>
+                      <span className="text-[11px] font-medium text-mute tabular">{s.meta}</span>
+                    </div>
+                    <h3 className="mt-3.5 font-display text-[16.5px] font-bold tracking-[-0.02em]">{s.t}</h3>
+                    <p className="mt-2 text-[13px] leading-[1.7] text-mute">{s.d}</p>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* First visit */}
+        <section className="border-b border-line bg-ice/50">
+          <div className="mx-auto max-w-[1180px] px-5 py-16 sm:px-8 sm:py-20">
+            <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+              <div>
+                <p className="eyebrow">{t.firstvisit.eyebrow}</p>
+                <h2 className="h-section mt-4">{t.firstvisit.title}</h2>
+              </div>
+              <p className="max-w-[52ch] text-[15px] leading-[1.7] text-mute lg:pb-2">{t.firstvisit.sub}</p>
+            </div>
+            <div className="mt-10 grid gap-4 sm:grid-cols-3">
+              {t.firstvisit.steps.map((s, i) => (
+                <Reveal key={s.n} delay={i * 60}>
+                  <div className="h-full rounded-[18px] bg-snow p-5 shadow-[0_1px_0_rgba(27,37,54,.04)]">
+                    <span className="font-display text-[12px] font-bold text-coral">{s.n}</span>
+                    <h3 className="mt-2 font-display text-[16px] font-bold tracking-[-0.02em]">{s.t}</h3>
+                    <p className="mt-2 text-[13px] leading-[1.7] text-mute">{s.d}</p>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Team */}
+        <section id="team" className="border-b border-line">
+          <div className="mx-auto max-w-[1180px] px-5 py-16 sm:px-8 sm:py-20">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="eyebrow">{t.team.eyebrow}</p>
+                <h2 className="h-section mt-4">{t.team.title}</h2>
+              </div>
+              <p className="max-w-[42ch] text-[15px] leading-[1.7] text-mute">{t.team.sub}</p>
+            </div>
+            <div className="mt-10 grid gap-5 sm:grid-cols-2">
+              {t.team.items.map((m, i) => (
+                <Reveal key={m.name} delay={i * 70}>
+                  <div className="flex h-full gap-4 rounded-[20px] border border-line bg-snow p-5">
+                    <img
+                      src={i === 0 ? '/photos/dentist-1.jpg' : '/photos/dentist-2.jpg'}
+                      alt={m.name}
+                      className="h-24 w-20 shrink-0 rounded-[14px] object-cover"
+                      loading="lazy"
+                    />
+                    <div>
+                      <p className="font-display text-[15.5px] font-bold tracking-[-0.02em]">{m.name}</p>
+                      <p className="mt-0.5 text-[11.5px] text-blue">{m.role}</p>
+                      <p className="mt-2.5 text-[13px] leading-[1.7] text-mute">“{m.text}”</p>
+                    </div>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+            <p className="mt-4 text-[11px] text-mute">{t.team.note}</p>
+          </div>
+        </section>
+
+        {/* Prices */}
+        <section id="prices" className="border-b border-line bg-ice/50">
+          <div className="mx-auto max-w-[1180px] px-5 py-16 sm:px-8 sm:py-20">
+            <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+              <div>
+                <p className="eyebrow">{t.prices.eyebrow}</p>
+                <h2 className="h-section mt-4">{t.prices.title}</h2>
+              </div>
+              <p className="max-w-[52ch] text-[15px] leading-[1.7] text-mute lg:pb-2">{t.prices.sub}</p>
+            </div>
+
+            <div className="mt-10 grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
+              <div className="overflow-hidden rounded-[18px] border border-line bg-snow">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-line">
+                      {t.prices.head.map((h) => (
+                        <th key={h} scope="col" className="px-4 py-3 text-start text-[10.5px] font-bold uppercase tracking-[0.12em] text-mute">
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {t.prices.rows.map((r) => (
+                      <tr key={r.a} className="border-b border-line last:border-b-0">
+                        <td className="px-4 py-3 text-[13.5px] font-medium">{r.a}</td>
+                        <td className="px-4 py-3 text-[13.5px] tabular">{r.b}</td>
+                        <td className="px-4 py-3 text-[12.5px] text-mute">{r.c}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="rounded-[18px] bg-blue p-6 text-white">
+                <div className="flex items-center justify-between">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">{t.prices.planTitle}</p>
+                  <Star size={16} weight="fill" className="text-coral" />
+                </div>
+                <p className="mt-3 font-display text-[32px] font-bold leading-none tracking-[-0.03em] tabular">{t.prices.planPrice}</p>
+                <p className="mt-1.5 text-[12px] text-white/70">{t.prices.planPer}</p>
+                <p className="mt-3 text-[13px] text-white/85">{t.prices.planDesc}</p>
+                <ul className="mt-4 space-y-2.5 border-t border-white/20 pt-4">
+                  {t.prices.planIncludes.map((f) => (
+                    <li key={f} className="flex items-start gap-2 text-[12.5px] leading-snug text-white/90">
+                      <Check size={13} weight="bold" className="mt-0.5 shrink-0 text-coral" />
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+                <a
+                  href="#cta"
+                  className="focus-ring mt-5 inline-flex h-11 w-full items-center justify-center rounded-full bg-white text-[13px] font-semibold text-blue transition hover:bg-ice"
+                >
+                  {t.prices.planCta}
+                </a>
+                <p className="mt-3 text-[10.5px] leading-relaxed text-white/60">{t.prices.planNote}</p>
+              </div>
+            </div>
+            <p className="mt-4 text-[11px] text-mute">{t.prices.note}</p>
+          </div>
+        </section>
+
+        {/* Stories */}
+        <section className="border-b border-line">
+          <div className="mx-auto max-w-[1180px] px-5 py-16 sm:px-8 sm:py-20">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="eyebrow">{t.stories.eyebrow}</p>
+                <h2 className="h-section mt-4">{t.stories.title}</h2>
+              </div>
+              <p className="text-[11.5px] text-mute">{t.stories.note}</p>
+            </div>
+            <div className="mt-10 grid gap-5 sm:grid-cols-2">
+              {t.stories.items.map((s, i) => (
+                <Reveal key={s.name} delay={i * 70}>
+                  <figure className="h-full rounded-[18px] border border-line bg-snow p-5">
+                    <div className="flex gap-0.5 text-coral">
+                      {[0, 1, 2, 3, 4].map((n) => (
+                        <Star key={n} size={13} weight="fill" />
+                      ))}
+                    </div>
+                    <blockquote className="mt-3 text-[14.5px] leading-[1.7] text-ink/90">“{s.text}”</blockquote>
+                    <figcaption className="mt-3 text-[12px] text-mute">
+                      <span className="font-semibold text-ink">{s.name}</span> · {s.role}
+                    </figcaption>
+                  </figure>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* FAQ */}
+        <section id="faq" className="border-b border-line bg-ice/50">
+          <div className="mx-auto grid max-w-[1180px] gap-10 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[0.72fr_1.28fr] lg:gap-16">
+            <div className="lg:sticky lg:top-24 lg:self-start">
+              <p className="eyebrow">{t.faq.eyebrow}</p>
+              <h2 className="h-section mt-4">{t.faq.title}</h2>
+              <p className="mt-4 max-w-[32ch] text-[14px] leading-[1.7] text-mute">{t.faq.sub}</p>
+            </div>
+            <div className="space-y-2.5">
+              {t.faq.items.map((item, i) => {
+                const open = openFaq === i
                 return (
-                  <article key={b.title} className="reveal rounded-2xl border border-neutral-200 bg-white p-8">
-                    <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
-                      <Icon size={24} />
-                    </span>
-                    <h3 className="heading-6 mt-6">{b.title}</h3>
-                    <p className="body-3 mt-2 text-neutral-600">{b.text}</p>
-                  </article>
+                  <div key={item.q} className="rounded-[14px] border border-line bg-snow">
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(open ? null : i)}
+                      aria-expanded={open}
+                      className="focus-ring flex w-full items-start justify-between gap-5 px-4 py-3.5 text-start"
+                    >
+                      <span className="text-[14px] font-semibold leading-snug">{item.q}</span>
+                      <CaretDown size={15} className={`mt-0.5 shrink-0 text-blue transition-transform ${open ? 'rotate-180' : ''}`} />
+                    </button>
+                    <div className={`grid transition-all duration-300 ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
+                      <div className="overflow-hidden">
+                        <p className="px-4 pb-4 text-[13px] leading-[1.75] text-mute">{item.a}</p>
+                      </div>
+                    </div>
+                  </div>
                 )
               })}
             </div>
           </div>
         </section>
 
-        <Tagline text={dict.tagline} />
-
-        <section id="how" className="mx-auto max-w-6xl px-4 py-24 sm:px-8">
-          <div className="reveal max-w-[680px]">
-            <p className="caption-4 text-teal-700">{dict.how.eyebrow}</p>
-            <h2 className="heading-2 mt-4 text-4xl sm:text-5xl">{dict.how.title}</h2>
-          </div>
-          <ol className="mt-12 grid gap-8 md:grid-cols-3">
-            {dict.how.steps.map((s, i) => (
-              <li key={s.title} className="reveal rounded-2xl border border-neutral-200 bg-white p-8">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-teal-600 text-base font-semibold text-white">{i + 1}</span>
-                <h3 className="heading-6 mt-6">{s.title}</h3>
-                <p className="body-3 mt-2 text-neutral-600">{s.text}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section id="doctors" className="bg-[#f0faf8] px-4 py-24 sm:px-8">
-          <div className="mx-auto max-w-6xl">
-            <div className="reveal max-w-[680px]">
-              <p className="caption-4 text-teal-700">{dict.doctors.eyebrow}</p>
-              <h2 className="heading-2 mt-4 text-4xl sm:text-5xl">{dict.doctors.title}</h2>
-              <p className="body-3 mt-4 text-neutral-600">{dict.doctors.subtitle}</p>
-            </div>
-            <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {dict.doctors.items.map((d) => (
-                <article key={d.name} className="reveal rounded-2xl border border-neutral-200 bg-white p-6">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-teal-50 text-teal-600">
-                    <Tooth size={24} />
+        {/* CTA */}
+        <section id="cta" className="bg-blue text-white">
+          <div className="mx-auto max-w-[1180px] px-5 py-16 sm:px-8 sm:py-20">
+            <div className="grid gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16">
+              <div>
+                <p className="text-[11.5px] font-bold uppercase tracking-[0.16em] text-white/70">{t.brand}</p>
+                <h2 className="display mt-4 text-white">{t.cta.title}</h2>
+                <p className="mt-5 max-w-[46ch] text-[15px] leading-[1.7] text-white/85">{t.cta.sub}</p>
+                <div className="mt-7 flex flex-wrap gap-x-7 gap-y-2 text-[12.5px] text-white/80">
+                  <span className="flex items-center gap-1.5">
+                    <MapPin size={13} /> {t.contact.address}
                   </span>
-                  <h3 className="heading-6 mt-4">{d.name}</h3>
-                  <p className="title-3 mt-1 font-semibold text-teal-700">{d.role}</p>
-                  <p className="caption-2 mt-2 text-neutral-500">{d.exp} · {d.days}</p>
-                </article>
-              ))}
-            </div>
-            <p className="caption-2 mt-8 text-neutral-500">{dict.doctors.note}</p>
-          </div>
-        </section>
-
-        <section id="book" className="mx-auto max-w-6xl px-4 py-24 sm:px-8">
-          <div className="mx-auto max-w-2xl">
-            <div className="reveal text-center">
-              <h2 className="heading-2 text-4xl sm:text-5xl">{dict.form.title}</h2>
-              <p className="body-3 mt-4 text-neutral-600">{dict.form.subtitle}</p>
-            </div>
-            <div className="reveal mt-12 rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8">
-              {submitted ? (
-                <div className="py-4 text-center">
-                  <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-teal-50 text-teal-600">
-                    <Check size={28} weight="bold" />
+                  <span className="flex items-center gap-1.5 tabular">
+                    <Phone size={13} /> {t.contact.phone}
                   </span>
-                  <h3 className="heading-4 mt-6">{dict.form.successTitle}</h3>
-                  <p className="body-3 mt-2 text-neutral-600">{dict.form.successText}</p>
-                  <div className="mx-auto mt-6 max-w-md rounded-xl bg-neutral-50 p-4 text-start">
-                    <p className="body-2"><span className="font-semibold">{submitted.ref}</span></p>
-                    <p className="body-3 mt-1 text-neutral-600">{submitted.name}</p>
-                    <p className="body-3 text-neutral-600">{submitted.service}</p>
-                    <p className="body-3 text-neutral-600">{submitted.date} · {submitted.time}</p>
-                  </div>
-                  <button type="button" onClick={resetForm} className="button-md mt-8 rounded-xl bg-teal-600 px-3 py-2 text-white transition-all duration-300 ease-base hover:bg-teal-700 active:scale-[0.98]">
-                    {lang === 'ar' ? 'احجز زيارة أخرى' : 'Book another visit'}
-                  </button>
+                  <span className="flex items-center gap-1.5">
+                    <Clock size={13} /> {t.contact.hours}
+                  </span>
                 </div>
-              ) : (
-                <form onSubmit={submit} noValidate>
-                  <div className="grid gap-6 sm:grid-cols-2">
-                    <div>
-                      <label htmlFor="d-name" className="title-3 mb-2 block font-semibold">{dict.form.name}</label>
-                      <input id="d-name" type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder={dict.form.namePlaceholder} aria-invalid={Boolean(errors.name)} className={`${inputCls} ${errors.name ? errCls : ''}`} />
-                      {errors.name && <p className="caption-2 mt-2 text-red-600">{errors.name}</p>}
-                    </div>
-                    <div>
-                      <label htmlFor="d-phone" className="title-3 mb-2 block font-semibold">{dict.form.phone}</label>
-                      <input id="d-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={dict.form.phonePlaceholder} aria-invalid={Boolean(errors.phone)} className={`${inputCls} ${errors.phone ? errCls : ''}`} />
-                      {errors.phone && <p className="caption-2 mt-2 text-red-600">{errors.phone}</p>}
-                    </div>
-                    <div>
-                      <label htmlFor="d-service" className="title-3 mb-2 block font-semibold">{dict.form.service}</label>
-                      <select id="d-service" value={service} onChange={(e) => setService(e.target.value)} aria-invalid={Boolean(errors.service)} className={`${inputCls} ${errors.service ? errCls : ''}`}>
-                        <option value="">{dict.form.service}</option>
-                        {dict.services.items.map((s) => (
-                          <option key={s.name} value={s.name}>{s.name}</option>
-                        ))}
-                      </select>
-                      {errors.service && <p className="caption-2 mt-2 text-red-600">{dict.form.service}</p>}
-                    </div>
-                    <div>
-                      <label htmlFor="d-time" className="title-3 mb-2 block font-semibold">{dict.form.time}</label>
-                      <select id="d-time" value={time} onChange={(e) => setTime(e.target.value)} aria-invalid={Boolean(errors.time)} className={`${inputCls} ${errors.time ? errCls : ''}`}>
-                        <option value="">{dict.form.time}</option>
-                        {TIMES.map((t) => (
-                          <option key={t} value={t}>{t}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="sm:col-span-2">
-                      <label htmlFor="d-date" className="title-3 mb-2 block font-semibold">{dict.form.date}</label>
-                      <input id="d-date" type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} aria-invalid={Boolean(errors.date)} className={`${inputCls} ${errors.date ? errCls : ''}`} />
-                      {errors.date && <p className="caption-2 mt-2 text-red-600">{errors.date}</p>}
-                    </div>
-                    <div className="sm:col-span-2">
-                      <label htmlFor="d-notes" className="title-3 mb-2 block font-semibold">{dict.form.notes}</label>
-                      <textarea id="d-notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={dict.form.notesPlaceholder} rows={3} className={inputCls} />
-                    </div>
-                  </div>
-                  <button type="submit" className="button-md mt-8 w-full rounded-xl bg-teal-600 px-3 py-2 text-white transition-all duration-300 ease-base hover:bg-teal-700 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700">
-                    {dict.form.submit}
-                  </button>
-                </form>
-              )}
-            </div>
-
-            {bookings.length > 0 && (
-              <div className="reveal mt-8 rounded-2xl border border-neutral-200 bg-white p-6">
-                <h3 className="heading-6">{lang === 'ar' ? 'حجوزاتي المحفوظة' : 'My saved bookings'}</h3>
-                <ul className="mt-4 space-y-2">
-                  {bookings.map((b) => (
-                    <li key={b.ref} className="flex items-center justify-between gap-4 rounded-xl border border-neutral-200 px-4 py-2">
-                      <span>
-                        <span className="title-3 block font-semibold">{b.ref} · {b.service}</span>
-                        <span className="caption-2 block text-neutral-500">{b.date} · {b.time}</span>
-                      </span>
-                      <button type="button" onClick={() => cancelBooking(b.ref)} aria-label={lang === 'ar' ? 'إلغاء الحجز' : 'Cancel booking'} className="rounded-lg p-2 text-red-600 hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500">
-                        <Trash size={16} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                <p className="mt-5 max-w-[52ch] rounded-[12px] bg-white/10 p-3.5 text-[11.5px] leading-relaxed text-white/85">
+                  {t.contact.emergency}
+                </p>
               </div>
-            )}
+              <div className="rounded-[20px] bg-snow p-6 sm:p-7">
+                {formState === 'sent' ? (
+                  <div className="flex items-start gap-3">
+                    <CheckCircle size={20} weight="fill" className="mt-0.5 shrink-0 text-blue" />
+                    <p className="text-[14.5px] leading-relaxed text-ink">{t.cta.success}</p>
+                  </div>
+                ) : (
+                  <form onSubmit={submit} noValidate>
+                    <label className="block text-[11px] font-bold uppercase tracking-[0.12em] text-blue" htmlFor="cta-phone">
+                      {t.contact.phoneLabel}
+                    </label>
+                    <input
+                      id="cta-phone"
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => {
+                        setPhone(e.target.value)
+                        if (formState === 'error') setFormState('idle')
+                      }}
+                      placeholder={t.cta.placeholder}
+                      className="focus-ring mt-2 h-12 w-full rounded-[12px] border border-line bg-snow px-4 text-[14px] tabular placeholder:text-mute/60"
+                      aria-invalid={formState === 'error'}
+                    />
+                    {formState === 'error' && <p className="mt-2 text-[12px] text-[#b03a1c]">{formError}</p>}
+                    <button
+                      type="submit"
+                      className="focus-ring mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-[12px] bg-blue text-[14px] font-semibold text-white transition hover:bg-blue2"
+                    >
+                      {t.cta.submit}
+                      <ArrowRight size={15} className="rtl:rotate-180" />
+                    </button>
+                    <p className="mt-3 text-[11.5px] leading-relaxed text-mute">{t.cta.note}</p>
+                  </form>
+                )}
+              </div>
+            </div>
           </div>
         </section>
 
-        <section className="bg-[#f0faf8] px-4 py-24 sm:px-8">
-          <div className="mx-auto max-w-6xl">
-            <div className="reveal max-w-[680px]">
-              <p className="caption-4 text-teal-700">{dict.contact.eyebrow}</p>
-              <h2 className="heading-2 mt-4 text-4xl sm:text-5xl">{dict.contact.title}</h2>
-              <p className="body-3 mt-4 text-neutral-600">{dict.contact.subtitle}</p>
-            </div>
-            <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Footer */}
+        <footer className="bg-snow">
+          <div className="mx-auto max-w-[1180px] px-5 py-14 sm:px-8">
+            <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+              <div>
+                <Logo />
+                <p className="mt-4 max-w-[34ch] text-[12.5px] leading-[1.7] text-mute">{t.footer.about}</p>
+                <p className="mt-3 text-[11.5px] text-mute">{t.contact.address}</p>
+              </div>
               {[
-                { icon: MapPin, label: dict.contact.addressLabel, value: dict.contact.addressValue },
-                { icon: Phone, label: dict.contact.phoneLabel, value: dict.contact.phoneValue },
-                { icon: Envelope, label: dict.contact.emailLabel, value: dict.contact.emailValue },
-                { icon: Clock, label: dict.contact.hoursLabel, value: dict.contact.hoursValue },
-              ].map((c) => (
-                <div key={c.label} className="reveal rounded-2xl border border-neutral-200 bg-white p-6">
-                  <c.icon size={22} className="text-teal-600" />
-                  <p className="caption-4 mt-2 text-neutral-500">{c.label}</p>
-                  <p className="title-3 mt-1 font-semibold">{c.value}</p>
+                { head: t.footer.product, links: [t.footer.services, t.footer.prices, t.footer.team] },
+                { head: t.footer.company, links: [t.footer.aboutLink, t.footer.careers, t.footer.contact] },
+                { head: t.footer.legal, links: [t.footer.privacy, t.footer.terms, t.footer.cookies] },
+              ].map((col) => (
+                <div key={col.head}>
+                  <h3 className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-blue">{col.head}</h3>
+                  <ul className="mt-4 space-y-2.5">
+                    {col.links.map((link) => {
+                      const legalKey: Legal =
+                        link === t.footer.privacy ? 'privacy' : link === t.footer.terms ? 'terms' : link === t.footer.cookies ? 'cookies' : null
+                      return (
+                        <li key={link}>
+                          {legalKey ? (
+                            <button
+                              type="button"
+                              onClick={() => setLegal(legalKey)}
+                              className="focus-ring text-[12.5px] text-mute transition hover:text-ink"
+                            >
+                              {link}
+                            </button>
+                          ) : (
+                            <a href="#services" className="text-[12.5px] text-mute transition hover:text-ink">
+                              {link}
+                            </a>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ul>
                 </div>
               ))}
             </div>
+            <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
+              <p className="text-[11.5px] text-mute">© 2026 {t.brand}. {t.footer.rights}</p>
+              <a href="#top" className="focus-ring flex items-center gap-1.5 text-[11.5px] text-mute transition hover:text-ink">
+                {t.footer.top}
+                <ArrowUp size={12} />
+              </a>
+            </div>
           </div>
-        </section>
-
-        <section className="mx-auto max-w-6xl px-4 py-24 sm:px-8">
-          <div className="reveal max-w-[680px]">
-            <p className="caption-4 text-teal-700">{dict.testimonials.eyebrow}</p>
-            <h2 className="heading-2 mt-4 text-4xl sm:text-5xl">{dict.testimonials.title}</h2>
-            <p className="caption-2 mt-4 rounded-lg bg-amber-50 px-3 py-2 text-amber-800">{dict.testimonials.note}</p>
-          </div>
-          <div className="mt-12 grid gap-8 md:grid-cols-3">
-            {dict.testimonials.items.map((t) => (
-              <figure key={t.name} className="reveal rounded-2xl border border-neutral-200 bg-white p-8">
-                <blockquote className="body-3 mt-4 text-neutral-700">{t.quote}</blockquote>
-                <figcaption className="mt-6">
-                  <p className="title-3 font-semibold">{t.name}</p>
-                  <p className="caption-2 text-neutral-500">{t.role}</p>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </section>
-
-        <section id="faq" className="mx-auto max-w-4xl px-4 py-24 sm:px-8">
-          <div className="reveal max-w-[680px]">
-            <p className="caption-4 text-teal-700">{dict.faq.eyebrow}</p>
-            <h2 className="heading-2 mt-4 text-4xl sm:text-5xl">{dict.faq.title}</h2>
-          </div>
-          <div className="mt-12 space-y-4">
-            {dict.faq.items.map((f, i) => (
-              <div key={f.q} className="reveal rounded-2xl border border-neutral-200 bg-white">
-                <button type="button" onClick={() => setOpenFaq(openFaq === i ? null : i)} aria-expanded={openFaq === i} className="flex w-full items-center justify-between gap-4 px-6 py-4 text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 rounded-2xl">
-                  <span className="title-3 font-semibold">{f.q}</span>
-                  <span className="text-teal-700 transition-transform duration-500 ease-base" style={{ transform: openFaq === i ? 'rotate(45deg)' : 'none' }}>+</span>
-                </button>
-                {openFaq === i && <p className="body-3 px-6 pb-6 text-neutral-600">{f.a}</p>}
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="mx-auto max-w-6xl px-4 pb-24 sm:px-8">
-          <div className="reveal rounded-2xl bg-[#181818] px-8 py-16 text-center text-white">
-            <h2 className="heading-2 mx-auto max-w-[680px] text-4xl sm:text-5xl">{dict.finalCta.title}</h2>
-            <p className="body-3 mx-auto mt-4 max-w-[680px] text-neutral-300">{dict.finalCta.text}</p>
-            <a href="#book" className="button-md mt-8 inline-block rounded-xl bg-teal-600 px-3 py-2 text-white transition-all duration-300 ease-base hover:bg-teal-500 active:scale-[0.98]">
-              {dict.finalCta.cta}
-            </a>
-          </div>
-        </section>
+        </footer>
       </main>
 
-      <footer className="border-t border-neutral-200 bg-white px-4 py-16 sm:px-8">
-        <div className="mx-auto max-w-6xl">
-          <div className="grid gap-12 md:grid-cols-4">
-            <div>
-              <p className="title-1 flex items-center gap-2 font-semibold">
-                <Tooth size={20} className="text-teal-600" /> {dict.nav.brand}
-              </p>
-              <p className="body-3 mt-4 text-neutral-600">{dict.footer.brandText}</p>
+      {cookie === null && (
+        <div className="fixed inset-x-3 bottom-3 z-40 sm:inset-x-auto sm:end-6 sm:bottom-6 sm:max-w-sm">
+          <div className="rounded-[16px] border border-line bg-snow p-4 shadow-[0_24px_60px_-40px_rgba(27,37,54,.7)]">
+            <p className="text-[12.5px] leading-relaxed text-ink/80">{t.cookie.text}</p>
+            <div className="mt-3 flex gap-2">
+              <button
+                type="button"
+                onClick={() => chooseCookie('accepted')}
+                className="focus-ring h-9 flex-1 rounded-full bg-blue text-[12.5px] font-semibold text-white"
+              >
+                {t.cookie.accept}
+              </button>
+              <button
+                type="button"
+                onClick={() => chooseCookie('declined')}
+                className="focus-ring h-9 flex-1 rounded-full border border-line text-[12.5px] font-medium text-mute"
+              >
+                {t.cookie.decline}
+              </button>
             </div>
-            {dict.footer.columns.map((c) => (
-              <nav key={c.title} aria-label={c.title}>
-                <p className="title-3 font-semibold">{c.title}</p>
-                <ul className="mt-4 space-y-2">
-                  {c.links.map((l) => (
-                    <li key={l}>
-                      <a href="#top" className="body-5 text-neutral-600 transition-colors duration-300 ease-base hover:text-teal-700">
-                        {l}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            ))}
-          </div>
-          <div className="mt-12 flex flex-col gap-2 border-t border-neutral-200 pt-8 sm:flex-row sm:items-center sm:justify-between">
-            <p className="caption-2 text-neutral-500">© 2026 {dict.nav.brand}. {dict.footer.copyright}</p>
-            <p className="caption-2 text-neutral-500">{dict.footer.madeWith}</p>
           </div>
         </div>
-      </footer>
+      )}
+
+      {legal && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-0 sm:items-center sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setLegal(null)}
+        >
+          <div
+            className="max-h-[82vh] w-full max-w-lg overflow-y-auto rounded-t-[20px] bg-snow p-6 sm:rounded-[20px]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <h2 className="font-display text-[20px] font-bold tracking-[-0.03em]">
+                {legal === 'privacy' ? t.legal.privacyTitle : legal === 'terms' ? t.legal.termsTitle : t.legal.cookiesTitle}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setLegal(null)}
+                aria-label={t.legal.close}
+                className="focus-ring grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line text-mute"
+              >
+                <X size={15} />
+              </button>
+            </div>
+            <p className="mt-4 text-[13.5px] leading-[1.75] text-mute">
+              {legal === 'privacy' ? t.legal.privacyBody : legal === 'terms' ? t.legal.termsBody : t.legal.cookiesBody}
+            </p>
+            <button
+              type="button"
+              onClick={() => setLegal(null)}
+              className="focus-ring mt-6 h-10 w-full rounded-full bg-blue text-[13px] font-semibold text-white"
+            >
+              {t.legal.close}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
-
-export default App
